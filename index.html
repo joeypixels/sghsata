@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ATA San Gabriel App</title>
+    <style>
+        :root {
+            --primary-color: #004b87; /* Stronger Union Blue */
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #1c1e21;
+            --text-muted: #606770;
+            --alert-red: #d93025;
+            --accent-gold: #f2a900;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body { background-color: #e9ecef; color: var(--text-main); -webkit-tap-highlight-color: transparent; }
+
+        /* Mobile Container Constraint */
+        #app-container {
+            max-width: 480px; margin: 0 auto; background-color: var(--bg-color);
+            min-height: 100vh; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.15);
+            display: flex; flex-direction: column; overflow-x: hidden;
+        }
+
+        /* --- Main App Header --- */
+        #main-app { flex: 1; padding-bottom: 70px; /* space for bottom nav */ }
+        header {
+            background-color: var(--primary-color); color: white; padding: 16px 20px;
+            position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        header h2 { font-size: 18px; font-weight: 600; }
+        .header-icon { font-size: 20px; }
+
+        /* --- Views (Tabs) --- */
+        .view { display: none; padding: 15px; animation: fadeIn 0.2s ease-out; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- Components --- */
+        .card {
+            background: var(--card-bg); border-radius: 10px; padding: 16px;
+            margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .section-title { font-size: 20px; color: var(--primary-color); margin-bottom: 15px; font-weight: 700; }
+        
+        /* News Feed Feed */
+        .news-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-bottom: 8px; }
+        .tag-alert { background: #ffebee; color: var(--alert-red); }
+        .tag-update { background: #e3f2fd; color: var(--primary-color); }
+        .news-title { font-size: 16px; margin-bottom: 6px; }
+        .news-date { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+        .news-body { font-size: 14px; line-height: 1.5; }
+
+        /* Accordion for Rights & Rules */
+        .accordion {
+            background-color: var(--card-bg); color: var(--text-main); cursor: pointer;
+            padding: 16px; width: 100%; border: none; border-bottom: 1px solid #eee;
+            text-align: left; outline: none; font-size: 16px; font-weight: 600;
+            display: flex; justify-content: space-between; align-items: center;
+            border-radius: 8px; margin-bottom: 5px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .accordion:after { content: '\002B'; color: var(--primary-color); font-weight: bold; font-size: 20px; }
+        .accordion.active:after { content: "\2212"; }
+        .panel {
+            padding: 0 16px; background-color: white; max-height: 0;
+            overflow: hidden; transition: max-height 0.3s ease-out; border-radius: 0 0 8px 8px;
+        }
+        .panel-content { padding: 15px 0; font-size: 14px; line-height: 1.6; }
+        .panel-content ul, .panel-content ol { padding-left: 20px; margin-bottom: 10px; }
+        .panel-content li { margin-bottom: 6px; }
+        .highlight-box { background: #fff3cd; border-left: 4px solid var(--accent-gold); padding: 10px; margin: 10px 0; font-style: italic; }
+        .danger-box { background: #f8d7da; border-left: 4px solid var(--alert-red); padding: 10px; margin: 10px 0; }
+
+        /* Rep Cards */
+        .rep-card { display: flex; align-items: center; }
+        .rep-avatar { width: 50px; height: 50px; border-radius: 25px; background: var(--primary-color); color: white; display: flex; justify-content: center; align-items: center; font-size: 20px; margin-right: 15px; }
+        .rep-info h4 { margin: 0 0 4px 0; font-size: 16px; }
+        .rep-info p { margin: 0; font-size: 13px; color: var(--text-muted); }
+        .contact-btn { margin-top: 10px; width: 100%; padding: 10px; border: 1px solid var(--primary-color); color: var(--primary-color); background: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+        /* --- Bottom Navigation --- */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%; max-width: 480px;
+            background: #ffffff; display: flex; justify-content: space-around;
+            border-top: 1px solid #e1e1e1; padding-bottom: env(safe-area-inset-bottom);
+            z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+        .nav-item {
+            flex: 1; text-align: center; padding: 12px 0; color: var(--text-muted);
+            text-decoration: none; font-size: 11px; font-weight: 500; cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .nav-item.active { color: var(--primary-color); }
+        .nav-icon { display: block; font-size: 22px; margin-bottom: 4px; }
+
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    
+    <div id="main-app">
+        <header>
+            <h2>ATA Chapter App</h2>
+            <div class="header-icon">🔔</div>
+        </header>
+
+        <main id="view-news" class="view active">
+            <h2 class="section-title">Chapter News</h2>
+            
+            <div class="card">
+                <span class="news-tag tag-alert">Urgent Action</span>
+                <h3 class="news-title">Reminder: Read Your Rights on Social Media</h3>
+                <div class="news-date">Posted Today by Chapter Leadership</div>
+                <div class="news-body">
+                    Please ensure you are familiar with the district policies regarding private social media usage. Remember: Obscene material, libelous statements, and confidential student info are ALWAYS prohibited, even on personal accounts. Go to the "My Rights" tab to review.
+                </div>
+            </div>
+
+            <div class="card">
+                <span class="news-tag tag-update">General Update</span>
+                <h3 class="news-title">Welcome to the New Member Portal</h3>
+                <div class="news-date">Posted by Admin</div>
+                <div class="news-body">
+                    Welcome to the mobile portal. Here you can find quick access to your union rights, contract guidelines, and contact information for your site representatives.
+                </div>
+            </div>
+        </main>
+
+        <main id="view-rights" class="view">
+            <h2 class="section-title">My Rights & Protections</h2>
+            <p style="font-size: 13px; color: #666; margin-bottom: 15px;">Tap a category to expand and read the official guidelines.</p>
+
+            <button class="accordion">ATA Code of Conduct</button>
+            <div class="panel">
+                <div class="panel-content">
+                    <ul>
+                        <li>I will not criticize any union colleague except to the individual directly.</li>
+                        <li>If any union colleague is being criticized in my presence, I will confront the criticism and ask that it stop.</li>
+                        <li>I will not participate in any conversations with management that criticizes, or negatively speculates about any union colleague.</li>
+                        <li>I will settle my differences with colleagues within my union.</li>
+                        <li>I will engage in debate, offer others every opportunity for debate and respect minority viewpoints, but I will observe and support the majority mandate of my union.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <button class="accordion">Protected Communications</button>
+            <div class="panel">
+                <div class="panel-content">
+                    <p>Employer may <strong>NOT</strong> question you about union activities, UNLESS:</p>
+                    <ul>
+                        <li>There is no harm to your rights (i.e. threatening, coercive), OR</li>
+                        <li>There is a slight harm, but there is a business necessity, OR</li>
+                        <li>The interference was caused by circumstances beyond their control.</li>
+                    </ul>
+                    <div class="highlight-box">
+                        <strong>Example of Violation:</strong> Employer questions a rep about the substance of an employee's conversation with his rep and demands to see reps' notes. PERB would say this violates the law.
+                    </div>
+                </div>
+            </div>
+
+            <button class="accordion">Public Records & Privacy</button>
+            <div class="panel">
+                <div class="panel-content">
+                    <p><em>2017 CA. Supreme Court Case: City of San Jose v. Superior Court</em></p>
+                    <p>Emails and texts might constitute public records when an employee uses a private account to "conduct agency business."</p>
+                    <div class="highlight-box">
+                        <strong>Scenario: The Rat Problem.</strong> Teachers complained about rats to parents and media. The district demanded all private texts regarding the issue.<br><br>
+                        <strong>Do you have to turn over private texts?</strong> Maybe. Emails/texts sent on district-owned devices and/or through district servers/internet AND private emails/texts MIGHT have to be provided.
+                    </div>
+                </div>
+            </div>
+
+            <button class="accordion">Social Media Rules</button>
+            <div class="panel">
+                <div class="panel-content">
+                    <div class="danger-box">
+                        <strong>Red Light Topics:</strong> ALWAYS inappropriate on school devices/servers/social media:<br>
+                        • Obscene Material<br>
+                        • Libelous Statements<br>
+                        • Inciting unlawful acts<br>
+                        • Harassment<br>
+                        • Confidential student/district info
+                    </div>
+                    <strong>Takeaways:</strong>
+                    <ul>
+                        <li>Be professional at all times.</li>
+                        <li>Do not post anything about colleagues, admin, students, parents.</li>
+                        <li>Consider not posting photos w/alcohol, partying, or anything provocative. (Even if legal, might be used against you).</li>
+                        <li>Use different SM for work. Set personal accounts to private.</li>
+                        <li>Do not follow/friend/text students/parents on personal accounts.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <button class="accordion">Emergency Action Plan</button>
+            <div class="panel">
+                <div class="panel-content">
+                    <div class="danger-box"><strong>What to do if faced with a situation:</strong></div>
+                    <ol>
+                        <li><strong>Contact your rep immediately.</strong></li>
+                        <li>Alert district that you are requesting representation.</li>
+                        <li>Request more time to respond to directives.</li>
+                        <li>Demand to bargain over affect of directives.</li>
+                        <li>Do not provide anything until you have been given the ok by legal/union.</li>
+                    </ol>
+                </div>
+            </div>
+        </main>
+
+        <main id="view-events" class="view">
+            <h2 class="section-title">Upcoming Events</h2>
+            
+            <div class="card">
+                <h3 style="color: var(--primary-color); margin-bottom: 5px;">Fall Chapter Meeting</h3>
+                <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 10px;">📅 Date: To Be Announced<br>📍 Location: SGHS Cafeteria</p>
+                <p style="font-size: 14px;">Join us for the opening chapter meeting. We will discuss the bargaining timeline and introduce new site reps.</p>
+            </div>
+        </main>
+
+        <main id="view-reps" class="view">
+            <h2 class="section-title">Site Representatives</h2>
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 15px;">Contact your site reps immediately if you are called into an investigatory meeting.</p>
+            
+            <div class="card rep-card">
+                <div class="rep-avatar">👤</div>
+                <div class="rep-info" style="flex:1;">
+                    <h4>Jane Doe</h4>
+                    <p>Chapter President</p>
+                    <a href="mailto:jdoe@example.com" style="text-decoration:none;">
+                        <button class="contact-btn">Email Jane</button>
+                    </a>
+                </div>
+            </div>
+
+            <div class="card rep-card">
+                <div class="rep-avatar">👤</div>
+                <div class="rep-info" style="flex:1;">
+                    <h4>John Smith</h4>
+                    <p>Site Rep</p>
+                    <a href="mailto:jsmith@example.com" style="text-decoration:none;">
+                        <button class="contact-btn">Email John</button>
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <nav class="bottom-nav" id="nav-bar">
+        <a class="nav-item active" onclick="switchTab('view-news', this)">
+            <span class="nav-icon">📰</span>News
+        </a>
+        <a class="nav-item" onclick="switchTab('view-rights', this)">
+            <span class="nav-icon">🛡️</span>My Rights
+        </a>
+        <a class="nav-item" onclick="switchTab('view-events', this)">
+            <span class="nav-icon">📅</span>Events
+        </a>
+        <a class="nav-item" onclick="switchTab('view-reps', this)">
+            <span class="nav-icon">🤝</span>Reps
+        </a>
+    </nav>
+
+</div>
+
+<script>
+    // Handle View Switching
+    function switchTab(tabId, element) {
+        // Hide all views
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        // Remove active class from all nav items
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        
+        // Show selected view and activate nav icon
+        document.getElementById(tabId).classList.add('active');
+        element.classList.add('active');
+        window.scrollTo(0,0);
+    }
+
+    // Handle Accordions for My Rights Section
+    var acc = document.getElementsByClassName("accordion");
+    for (var i = 0; i < acc.length; i++) {
+        acc[i].addEventListener("click", function() {
+            this.classList.toggle("active");
+            var panel = this.nextElementSibling;
+            if (panel.style.maxHeight) {
+                panel.style.maxHeight = null;
+            } else {
+                panel.style.maxHeight = panel.scrollHeight + "px";
+            } 
+        });
+    }
+</script>
+
+</body>
+</html>
